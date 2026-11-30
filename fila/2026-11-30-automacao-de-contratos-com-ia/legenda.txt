@@ -1,0 +1,13 @@
+Você ainda copia nome, CPF e valor da conversa para o contrato, toda vez?
+
+Dá para automatizar isso com IA sem deixar ela escrever cláusula nenhuma. São 3 passos:
+
+1. O contrato sai do seu modelo, travado. A IA só preenche o que foi combinado.
+2. O cliente recebe um link, confere o resumo e preenche os próprios dados.
+3. O PDF fica pronto e anexado no e-mail, mas só sai depois que você aprova.
+
+A IA tira o trabalho repetido. A decisão continua com você.
+
+Quer ver como ficaria com o seu modelo de contrato? Me chama no direct.
+
+#automacao #contratos #inteligenciaartificial #pequenasempresas #produtividade
