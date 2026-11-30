@@ -1,0 +1,74 @@
+# Publica no Instagram os posts da fila/ cuja data chegou, e renova o token toda segunda.
+# Este repositório é PÚBLICO: os logs também são. Nunca imprima o token.
+name: Publicar no Instagram
+
+on:
+  schedule:
+    - cron: '0 15 * * *'   # todo dia, 12h de Brasília: publica a fila
+    - cron: '30 14 * * 1'  # segunda, 11h30 de Brasília: renova o token (dura 60 dias)
+  workflow_dispatch:
+    inputs:
+      acao:
+        description: 'O que fazer'
+        type: choice
+        options: [publicar, ensaio, renovar-token]
+        default: ensaio
+
+concurrency:
+  group: instagram
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  publicar:
+    if: github.event.schedule == '0 15 * * *' || inputs.acao == 'publicar' || inputs.acao == 'ensaio'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Publicar posts devidos
+        env:
+          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+          DRY_RUN: ${{ inputs.acao == 'ensaio' && '1' || '0' }}
+        run: node scripts/publicar.mjs
+      # Roda mesmo se algum post falhou: o que saiu precisa ficar marcado, senão repostaria.
+      - name: Marcar publicados
+        if: always()
+        run: |
+          git add fila/*/publicado.json 2>/dev/null || true
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m "publicado: $(date -u +%F)"
+          git pull --rebase
+          git push
+
+  renovar-token:
+    if: github.event.schedule == '30 14 * * 1' || inputs.acao == 'renovar-token'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Renovar token e gravar no secret
+        env:
+          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+          GH_TOKEN: ${{ secrets.GH_PAT }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::error::Falta o secret GH_PAT (token do GitHub com permissão de escrever secrets). Sem ele o token do Instagram vence em 60 dias."
+            exit 1
+          fi
+          resposta=$(curl -s "https://graph.instagram.com/refresh_access_token?grant_type=ig_refresh_token&access_token=$IG_ACCESS_TOKEN")
+          novo=$(echo "$resposta" | jq -r '.access_token // empty')
+          if [ -z "$novo" ]; then
+            echo "::error::Renovação recusada: $(echo "$resposta" | jq -r '.error.message // "resposta inesperada"')"
+            exit 1
+          fi
+          echo "::add-mask::$novo"
+          gh secret set IG_ACCESS_TOKEN --repo "$GITHUB_REPOSITORY" --body "$novo"
+          echo "Token renovado; vale por mais $(( $(echo "$resposta" | jq -r '.expires_in') / 86400 )) dias."
