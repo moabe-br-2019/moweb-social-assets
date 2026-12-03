@@ -10,6 +10,8 @@
  *     post.json        {"data": "AAAA-MM-DD"}
  *     texto.txt        corpo do post, sem link (até 3000 caracteres)
  *     comentario.txt   opcional: primeiro comentário, onde vai o link
+ *     imagem.jpg       opcional: imagem do post (1200x627 no feed), sempre com alt.txt
+ *     alt.txt          texto alternativo da imagem
  *
  * publicado.json é gravado assim que o post sai, ANTES do comentário: se o comentário falhar,
  * o post não pode sair de novo. Nesse caso o publicado.json leva "comentario": "falhou" e a
@@ -37,6 +39,21 @@ const RESERVADOS = new Set('\\|{}[]()<>@*_~');
 const ensaio = process.env.DRY_RUN === '1';
 const hoje = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date());
 const escapar = (texto) => [...texto].map((c) => (RESERVADOS.has(c) ? `\\${c}` : c)).join('');
+
+// Sobe a imagem pela Images API: initializeUpload devolve uploadUrl, e os bytes vão por PUT.
+async function subirImagem(caminho, token, dono) {
+  const res = await requisitar(`${API}/images?action=initializeUpload`, token, {
+    initializeUploadRequest: { owner: dono },
+  });
+  const { value } = await res.json();
+  const put = await fetch(value.uploadUrl, {
+    method: 'PUT',
+    headers: { authorization: `Bearer ${token}` },
+    body: readFileSync(caminho),
+  });
+  if (!put.ok) throw new Error(`Upload da imagem falhou: HTTP ${put.status} ${(await put.text()).slice(0, 300)}`);
+  return value.image;
+}
 
 async function requisitar(url, token, payload, { legada = false } = {}) {
   const headers = {
@@ -88,16 +105,21 @@ for (const { pasta, post } of devidos) {
     const comentario = existsSync(join(dir, 'comentario.txt'))
       ? readFileSync(join(dir, 'comentario.txt'), 'utf8').trim()
       : null;
+    const imagem = existsSync(join(dir, 'imagem.jpg')) ? join(dir, 'imagem.jpg') : null;
+    const alt = existsSync(join(dir, 'alt.txt')) ? readFileSync(join(dir, 'alt.txt'), 'utf8').trim() : null;
+    if (imagem && !alt) throw new Error('imagem.jpg sem alt.txt.');
     if (/https?:\/\//.test(texto)) throw new Error('Link no corpo do post; ele vai no comentario.txt.');
     if (texto.length > 3000) throw new Error(`Post com ${texto.length} caracteres (limite 3000).`);
     if (ensaio) {
-      console.log(`dry-run ok: ${pasta} (${texto.length} caracteres${comentario ? ', com comentário' : ''})`);
+      console.log(`dry-run ok: ${pasta} (${texto.length} caracteres${comentario ? ', com comentário' : ''}${imagem ? ', com imagem' : ''})`);
       continue;
     }
 
+    const imagemUrn = imagem ? await subirImagem(imagem, token, pessoa) : null;
     const res = await requisitar(`${API}/posts`, token, {
       author: pessoa,
       commentary: escapar(texto),
+      ...(imagemUrn && { content: { media: { id: imagemUrn, altText: alt } } }),
       visibility: 'PUBLIC',
       distribution: { feedDistribution: 'MAIN_FEED', targetEntities: [], thirdPartyDistributionChannels: [] },
       lifecycleState: 'PUBLISHED',
