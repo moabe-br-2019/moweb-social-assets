@@ -1,0 +1,88 @@
+# Publica no LinkedIn os posts da fila-linkedin/ cuja data chegou, e confere o token toda segunda.
+# Escopo separado do Instagram (publicar.yml): pasta, secrets e concurrency próprios.
+# Este repositório é PÚBLICO: os logs também são. Nunca imprima o token.
+#
+# Gatilho principal: o Cron Trigger do Worker do moweb_astro (src/lib/cron-linkedin.ts), que
+# chama o workflow_dispatch às 12h. O schedule abaixo é reserva (o cron do GitHub atrasa horas).
+name: Publicar no LinkedIn
+
+on:
+  schedule:
+    - cron: '0 15 * * *'   # todo dia, 12h de Brasília: publica a fila
+    - cron: '30 14 * * 1'  # segunda, 11h30 de Brasília: confere o token
+  workflow_dispatch:
+    inputs:
+      acao:
+        description: 'O que fazer'
+        type: choice
+        options: [publicar, ensaio, checar-token]
+        default: ensaio
+
+concurrency:
+  group: linkedin
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  publicar:
+    if: github.event.schedule == '0 15 * * *' || inputs.acao == 'publicar' || inputs.acao == 'ensaio'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Publicar posts devidos
+        env:
+          LINKEDIN_ACCESS_TOKEN: ${{ secrets.LINKEDIN_ACCESS_TOKEN }}
+          LINKEDIN_PERSON_URN: ${{ secrets.LINKEDIN_PERSON_URN }}
+          DRY_RUN: ${{ inputs.acao == 'ensaio' && '1' || '0' }}
+        run: node scripts/publicar-linkedin.mjs
+      # Roda mesmo se algum post falhou: o que saiu precisa ficar marcado, senão repostaria.
+      - name: Marcar publicados
+        if: always()
+        run: |
+          git add fila-linkedin/*/publicado.json 2>/dev/null || true
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m "linkedin publicado: $(date -u +%F)"
+          git pull --rebase
+          git push
+
+  # O LinkedIn não renova token sem programa de parceiro: vencido, precisa de um novo gerado à
+  # mão (linkedin-auth.mjs no moweb_astro). Este job só avisa a tempo, falhando (e-mail do
+  # GitHub) quando o token já não vale ou vence em até 10 dias. A data de vencimento fica na
+  # variável de repositório LINKEDIN_TOKEN_EXPIRA (não é secret).
+  checar-token:
+    if: github.event.schedule == '30 14 * * 1' || inputs.acao == 'checar-token'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Conferir token
+        env:
+          LINKEDIN_ACCESS_TOKEN: ${{ secrets.LINKEDIN_ACCESS_TOKEN }}
+          EXPIRA: ${{ vars.LINKEDIN_TOKEN_EXPIRA }}
+        run: |
+          if [ -z "$LINKEDIN_ACCESS_TOKEN" ]; then
+            echo "::error::Falta o secret LINKEDIN_ACCESS_TOKEN."
+            exit 1
+          fi
+          status=$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $LINKEDIN_ACCESS_TOKEN" https://api.linkedin.com/v2/userinfo)
+          if [ "$status" != "200" ]; then
+            echo "::error::Token do LinkedIn recusado (HTTP $status). Gere outro com scripts/social/linkedin-auth.mjs no moweb_astro."
+            exit 1
+          fi
+          if [ -z "$EXPIRA" ]; then
+            echo "::warning::Sem a variável LINKEDIN_TOKEN_EXPIRA: não dá para avisar antes do vencimento."
+            exit 0
+          fi
+          dias=$(( ( $(date -d "$EXPIRA" +%s) - $(date +%s) ) / 86400 ))
+          if [ "$dias" -le 10 ]; then
+            echo "::error::Token do LinkedIn vence em $dias dia(s) ($EXPIRA). Gere outro com scripts/social/linkedin-auth.mjs no moweb_astro."
+            exit 1
+          fi
+          echo "Token ok; vence em $dias dias ($EXPIRA)."
