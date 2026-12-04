@@ -1,0 +1,20 @@
+Adding Google Analytics to a site takes one minute.
+On my own site, that one minute cost 14 points of PageSpeed.
+
+The site scored 99 on mobile. With the standard analytics snippet loading on every page, the score dropped to 85. The script was blocking the main thread for about half a second, right inside the window PageSpeed measures.
+
+Any AI assistant, or any tutorial, will hand you the standard snippet. It works. It's also the wrong default for a site that sells speed.
+
+What I did instead:
+
+- The page keeps a tiny queue from the first byte, so no event is lost
+- The real analytics script loads on the first interaction (scroll, tap, key), or 10 seconds after load if nobody interacts
+- The score went back to 99
+
+There is a tradeoff, and I wrote it down: a visitor who leaves in under 10 seconds without touching the page doesn't register a page view. For this site, I'd rather have that gap in the numbers than a slower page for every real visitor.
+
+That's the part of AI-assisted development I care about. Generating the code is fast now. Deciding which default to break, and documenting the cost, is still the job.
+
+If you're building with AI and want someone to make those calls with you, send me a message.
+
+#VibeCoding #WebPerformance #PageSpeed #WebDevelopment #Automation
