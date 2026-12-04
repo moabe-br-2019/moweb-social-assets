@@ -1,0 +1,23 @@
+A Bubble page that takes 8 seconds to load is rarely Bubble's fault.
+Most of the time it's doing too much work before anyone clicks anything.
+
+I recently worked on an app where the main page took about 8 seconds to load and burned far more workload units than it should.
+
+Nothing exotic was wrong. Two habits:
+
+1. Loading everything up front. The page pulled the whole list on load, including records nobody would ever scroll to.
+2. Searching again on every interaction. Each filter or tab fired a brand new search instead of narrowing what was already there.
+
+What changed:
+
+- Removed the searches nobody needed on first load
+- Added pagination, so the page asks for one screen of data at a time
+- Moved the filtering into the search constraints, so the database does the work instead of the page
+
+Load time went from about 8 seconds to under 1, and workload usage dropped by roughly half.
+
+None of this needed a rewrite or a move off Bubble. Most slow Bubble apps I look at have an architecture problem, not a platform problem. When it really is the platform, I say that too.
+
+If your Bubble app gets slower and more expensive every month, send me a message with the page that hurts most. I'll tell you where I'd look first.
+
+#Bubble #NoCode #BubbleIO #Performance #WebDevelopment
