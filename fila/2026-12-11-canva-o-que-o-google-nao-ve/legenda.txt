@@ -1,0 +1,15 @@
+Seu site feito no Canva pode estar bonito para quem vê e quase vazio para o Google.
+
+Quando refiz o site de um restaurante do Rio que tinha sido feito no Canva, a lentidão foi o que chamou atenção. Mas tinha mais três coisas que o Google não conseguia ler:
+
+1. O Google não sabia do que a página falava. O nome do restaurante estava na tela como enfeite, não como título.
+2. O Google não recebia a ficha do restaurante: que aquilo era um restaurante, o horário, o endereço e o cardápio, num formato que ele lê direto.
+3. Cardápio fora do site. O botão levava para um link externo, então quem buscasse um prato não achava o restaurante por ele.
+
+Na versão nova, com a mesma identidade visual, essas três coisas entraram. E a página caiu de 12,8 MB para 0,22 MB no celular.
+
+O restaurante original não foi identificado. A versão nova é uma demonstração.
+
+Seu site também é do Canva? Manda o endereço dele no direct ou no WhatsApp (21) 92368-2867 que eu rodo a mesma análise e te mando o resultado, de graça.
+
+#sites #canva #seolocal #pequenasempresas #criacaodesites
