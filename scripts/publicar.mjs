@@ -10,7 +10,8 @@
  *     post.json      {"data": "AAAA-MM-DD", "tipo": "reels" | "carrossel" | "imagem"}
  *     legenda.txt    até 2200 caracteres
  *     reels:     video.mp4 e, opcional, capa.jpg|capa.png
- *     carrossel: 01.jpg, 02.jpg ... (2 a 10, só JPEG: a API recusa PNG em imagem)
+ *     carrossel: 01.jpg|01.mp4, 02.jpg|02.mp4 ... (2 a 10; imagem só JPEG, a API recusa PNG;
+ *                vídeo MP4 H.264 de 3 a 60 s, pode misturar com imagem)
  *     imagem:    imagem.jpg
  *
  * Depois de publicar, grava publicado.json na pasta (com o link do post). Pasta com
@@ -103,14 +104,17 @@ async function container(pasta, post, legenda) {
   }
 
   if (post.tipo === 'carrossel') {
-    const imagens = arquivos.filter((a) => /^\d+\.jpg$/.test(a)).sort();
-    if (imagens.length < 2 || imagens.length > 10) {
-      throw new Error(`Carrossel precisa de 2 a 10 imagens 01.jpg..; achei ${imagens.length}.`);
+    const itens = arquivos.filter((a) => /^\d+\.(jpg|mp4)$/.test(a)).sort();
+    if (itens.length < 2 || itens.length > 10) {
+      throw new Error(`Carrossel precisa de 2 a 10 itens 01.jpg|01.mp4..; achei ${itens.length}.`);
     }
     const filhos = [];
-    for (const img of imagens) {
-      await noAr(url(img));
-      const { id } = await api(`${usuario}/media`, { image_url: url(img), is_carousel_item: 'true' });
+    for (const item of itens) {
+      await noAr(url(item));
+      const params = item.endsWith('.mp4')
+        ? { media_type: 'VIDEO', video_url: url(item), is_carousel_item: 'true' }
+        : { image_url: url(item), is_carousel_item: 'true' };
+      const { id } = await api(`${usuario}/media`, params);
       await pronto(id);
       filhos.push(id);
     }
