@@ -3,12 +3,12 @@
 # Este repositório é PÚBLICO: os logs também são. Nunca imprima o token.
 #
 # Gatilho principal: o Cron Trigger do Worker do moweb_astro (src/lib/cron-linkedin.ts), que
-# chama o workflow_dispatch às 12h. O schedule abaixo é reserva (o cron do GitHub atrasa horas).
+# chama o workflow_dispatch às 12h, e é o único gatilho de publicação: o schedule diário do GitHub
+# saiu em 07/12/2026 (atrasava horas). O schedule abaixo só confere o token.
 name: Publicar no LinkedIn
 
 on:
   schedule:
-    - cron: '0 15 * * *'   # todo dia, 12h de Brasília: publica a fila
     - cron: '30 14 * * 1'  # segunda, 11h30 de Brasília: confere o token
   workflow_dispatch:
     inputs:
@@ -27,7 +27,7 @@ permissions:
 
 jobs:
   publicar:
-    if: github.event.schedule == '0 15 * * *' || inputs.acao == 'publicar' || inputs.acao == 'ensaio'
+    if: inputs.acao == 'publicar' || inputs.acao == 'ensaio'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:

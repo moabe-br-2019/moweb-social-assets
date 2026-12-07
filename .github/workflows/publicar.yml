@@ -1,10 +1,13 @@
 # Publica no Instagram os posts da fila/ cuja data chegou, e renova o token toda segunda.
 # Este repositório é PÚBLICO: os logs também são. Nunca imprima o token.
+#
+# Publicação: só pelo Cron Trigger do Worker do moweb_astro (src/lib/cron-instagram.ts), que
+# chama o workflow_dispatch às 12h. O schedule diário do GitHub saiu em 07/12/2026: ele atrasava
+# horas e chegou a rodar depois da Cloudflare. O schedule abaixo só renova o token.
 name: Publicar no Instagram
 
 on:
   schedule:
-    - cron: '0 15 * * *'   # todo dia, 12h de Brasília: publica a fila
     - cron: '30 14 * * 1'  # segunda, 11h30 de Brasília: renova o token (dura 60 dias)
   workflow_dispatch:
     inputs:
@@ -23,7 +26,7 @@ permissions:
 
 jobs:
   publicar:
-    if: github.event.schedule == '0 15 * * *' || inputs.acao == 'publicar' || inputs.acao == 'ensaio'
+    if: inputs.acao == 'publicar' || inputs.acao == 'ensaio'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
