@@ -25,7 +25,7 @@ jobs:
   publicar:
     if: github.event.schedule == '0 15 * * *' || inputs.acao == 'publicar' || inputs.acao == 'ensaio'
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

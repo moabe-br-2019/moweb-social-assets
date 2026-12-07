@@ -65,8 +65,10 @@ async function noAr(url) {
 }
 
 // A Meta processa a mídia de forma assíncrona; publicar antes de FINISHED falha.
+// Espera até 15 min por container: com 6 min, um carrossel de 7 vídeos falhou em
+// 07/12/2026 porque a Meta demorou mais que isso num item (que depois ficou FINISHED).
 async function pronto(container) {
-  for (let i = 0; i < 72; i++) {
+  for (let i = 0; i < 180; i++) {
     const { status_code, status } = await api(container, { fields: 'status_code,status' }, 'GET');
     if (status_code === 'FINISHED') return;
     if (status_code === 'ERROR' || status_code === 'EXPIRED') {
@@ -74,7 +76,7 @@ async function pronto(container) {
     }
     await esperar(5000);
   }
-  throw new Error(`Container ${container} não ficou pronto em 6 minutos.`);
+  throw new Error(`Container ${container} não ficou pronto em 15 minutos.`);
 }
 
 async function container(pasta, post, legenda) {
