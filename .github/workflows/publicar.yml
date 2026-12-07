@@ -27,7 +27,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
+      # ref: master, não o commit do disparo: execução que ficou presa na fila do GitHub
+      # (07/12/2026) rodaria com a fila antiga, sem o publicado.json, e repostaria.
       - uses: actions/checkout@v4
+        with:
+          ref: master
       - uses: actions/setup-node@v4
         with:
           node-version: 22
