@@ -1,0 +1,18 @@
+Seu site é responsivo? Dá para testar em 10 segundos, no computador mesmo.
+
+Abra o site e vá estreitando a janela do navegador até ela ficar fina como um celular. Num site responsivo, o layout se reorganiza enquanto você arrasta: o menu vira botão, as colunas viram blocos. Num site que não é, aparece uma barra de rolagem para o lado.
+
+Mas muito site responsivo no papel ainda falha no uso. O que mais aparece:
+1. Botão do WhatsApp coberto pelo aviso de cookies.
+2. Tabela de preços ou de horários cortada à direita.
+3. Promoção escrita dentro da imagem, ilegível no celular.
+4. Botões colados, em que o dedo acerta o vizinho.
+5. Formulário com campos que o teclado cobre.
+
+Isso pesa no Google também: ele usa a versão de celular do site para entender a página. O que some no celular, some para ele.
+
+Quer que eu olhe o seu site no celular? Manda o endereço no direct ou no WhatsApp (21) 92368-2867.
+
+O checklist completo está no blog. Link na bio.
+
+#siteresponsivo #criacaodesites #seo #pequenasempresas #marketingdigital
